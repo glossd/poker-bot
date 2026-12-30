@@ -4,7 +4,23 @@ const axios = require('axios')
 const WebSocket = require('ws');
 const action0 = require('./action_0')
 const action1 = require('./action_1')
-const actionAI = require('./action_ai')
+const fs = require('node:fs');
+
+let geminiApiKey = process.env.GEMINI_API_KEY;
+let botEmail = process.env.BOT_EMAIL
+let botPassword = process.env.BOT_PASSWORD
+try {
+  const content = fs.readFileSync(3, 'utf8');
+  const secretData = JSON.parse(content);
+  geminiApiKey = secretData.GEMINI_API_KEY || geminiApiKey
+  botEmail = secretData.BOT_EMAIL || botEmail
+  botPassword = secretData.BOT_PASSWORD || botPassword
+} catch (err) {
+  console.error('Failed to read fd 3:', err.message);
+}
+
+const actionAI = require('./action_ai')({ geminiApiKey })
+
 const actionAiHistory = require('./action_ai_history')
 const {startServer} = require('./server')
 
@@ -33,8 +49,6 @@ const botUserIds = [
 
 const userIdIdx = process.env.BOT_USER_IDX ? parseInt(process.env.BOT_USER_IDX) : -1
 let theUserId = process.env.USER_ID
-const botEmail = process.env.BOT_EMAIL
-const botPassword = process.env.BOT_PASSWORD
 const randAlg = () => [0, 1, 1, 1][Math.floor(Math.random()*4)]
 const algorithm = process.env.ALG ? parseInt(process.env.ALG) : randAlg()
 
@@ -71,9 +85,6 @@ async function loginAndGetToken(email, password) {
     const idToken = await user.getIdToken();
 
     console.log("Successfully signed in!");
-    if (!!process.env.DEBUG) {
-      console.log("ID Token:", idToken);
-    }
 
     // TODO: Send `idToken` to your backend via headers (e.g., Authorization: Bearer <token>)
     return idToken;
